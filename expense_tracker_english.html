@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Expense Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f6f5; --card:#fff; --ink:#17231e; --muted:#6b7a72;
+    --green:#149a6c; --green-dark:#0d7a55; --red:#e0524d; --red-bg:#fdf0ef;
+    --green-bg:#eaf7f1; --pink:#e2136e; --orange:#f6921e; --line:#e3e9e5;
+    --primary:#123b2c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Hind Siliguri',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1060px;margin:0 auto;padding:18px 16px 60px}
+  header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:14px 0 18px}
+  h1{margin:0;font-size:30px;line-height:1.1;color:var(--primary)}
+  .sub{color:var(--muted);margin-top:6px;font-size:15px}
+  .today-date{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .stat .l{font-size:13px;color:var(--muted);font-weight:600}
+  .stat .v{font-size:24px;font-weight:700;margin-top:4px;word-break:break-word}
+  .stat.income .v{color:var(--green-dark)} .stat.expense .v{color:var(--red)}
+  .stat.balance{background:var(--primary);border-color:var(--primary)} .stat.balance .l{color:#bcd8cb} .stat.balance .v{color:#fff}
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;align-items:start}
+  section.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+  section.card h2{margin:0 0 4px;font-size:19px;color:var(--primary)}
+  section.card p.hint{margin:0 0 14px;color:var(--muted);font-size:14px}
+  .type-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .type-toggle button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+  .type-toggle button.active.income{background:var(--green-bg);border-color:var(--green);color:var(--green-dark)}
+  .type-toggle button.active.expense{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field.full{grid-column:1/-1}
+  label{font-size:13px;font-weight:600;color:#41534a}
+  input,select,textarea{font:inherit;font-size:15px;padding:10px 12px;border:1px solid #cfd9d2;border-radius:11px;background:#fff;width:100%}
+  input:focus,select:focus,textarea:focus{outline:2px solid #9fd8c0;border-color:var(--green)}
+  .btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px 18px;cursor:pointer}
+  .btn-primary{background:var(--green-dark);color:#fff;width:100%;margin-top:14px;font-size:16px}
+  .btn-primary:hover{background:var(--green)}
+  .btn-pink{background:var(--pink);color:#fff}
+  .btn-light{background:#eef3f0;color:var(--primary)}
+  .btn-danger{background:#fff;color:var(--red);border:1px solid #f0c9c7}
+  .row-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .budget-bar{height:12px;background:#e8eeea;border-radius:999px;overflow:hidden;margin:6px 0 4px}
+  .budget-fill{height:100%;background:var(--green);border-radius:999px;transition:.3s}
+  .budget-fill.over{background:var(--red)}
+  .budget-line{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+  .budget-line b{color:var(--ink)}
+  .budget-inputs{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:14px}
+  .filters{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+  .group-head{display:flex;justify-content:space-between;align-items:center;background:#eef4f0;border-radius:10px;padding:7px 12px;margin:16px 0 8px;font-weight:700;font-size:14px}
+  .group-head:first-child{margin-top:0}
+  .group-head span{font-weight:600;color:var(--muted);font-size:13px}
+  .tx{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px}
+  .tx .ico{width:44px;height:44px;flex:0 0 44px;border-radius:12px;background:#f2f6f3;display:flex;align-items:center;justify-content:center;font-size:21px}
+  .tx .main{flex:1;min-width:0}
+  .tx .t{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx .m{font-size:12.5px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
+  .badge{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#eef3f0;color:#41534a}
+  .badge.bkash{background:var(--pink);color:#fff}
+  .badge.nagad{background:var(--orange);color:#fff}
+  .badge.bank{background:#2456a6;color:#fff}
+  .tx .amt{text-align:right;font-weight:700;font-size:16px;white-space:nowrap}
+  .amt.plus{color:var(--green-dark)} .amt.minus{color:var(--red)}
+  .tx .acts{display:flex;flex-direction:column;gap:4px}
+  .icon-btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;color:var(--primary)}
+  .icon-btn.del{color:var(--red)}
+  .empty{text-align:center;color:var(--muted);padding:34px 12px;border:1.5px dashed #cfd9d2;border-radius:14px;font-size:15px}
+  .cat-row{margin-bottom:11px}
+  .cat-row .top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+  .bar{height:9px;background:#e8eeea;border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--green-dark);border-radius:999px}
+  .bar i.red{background:var(--red)}
+  .chart{display:flex;gap:10px;align-items:flex-end;height:150px;padding-top:8px}
+  .day{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+  .pair{display:flex;gap:3px;align-items:flex-end;height:110px}
+  .pair i{display:block;width:13px;border-radius:5px 5px 0 0;min-height:2px}
+  .pair .ci{background:var(--green)} .pair .ce{background:var(--red)}
+  .day small{font-size:11px;color:var(--muted);font-weight:600;text-align:center;line-height:1.15}
+  .legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:8px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .person-add{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
+  details summary{cursor:pointer;font-weight:700;color:var(--pink);font-size:15px}
+  .note-box{background:#fff7fa;border:1px solid #f6cfe0;border-radius:12px;padding:12px;margin-top:10px;font-size:14px;color:#6d2341}
+  .msg{display:none;margin-top:10px;border-radius:11px;padding:10px 12px;font-size:14px;font-weight:600}
+  .msg.ok{display:block;background:var(--green-bg);color:var(--green-dark)}
+  .msg.bad{display:block;background:var(--red-bg);color:#9c2b28}
+  .footer-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  @media(max-width:820px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}.budget-inputs{grid-template-columns:1fr 1fr}}
+  @media(max-width:520px){h1{font-size:24px}.form-grid{grid-template-columns:1fr}.stat .v{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Daily Expense Tracker</h1>
+      <div class="sub">Track how much money comes in and goes out each day — all in one place</div>
+    </div>
+    <div class="today-date" id="todayLabel"></div>
+  </header>
+
+  <div class="stats">
+    <div class="stat income"><div class="l">Today's income</div><div class="v" id="statTodayIn">$0</div></div>
+    <div class="stat expense"><div class="l">Today's expense</div><div class="v" id="statTodayOut">$0</div></div>
+    <div class="stat"><div class="l">Today's balance (income – expense)</div><div class="v" id="statTodayNet">$0</div></div>
+    <div class="stat balance"><div class="l">Total balance</div><div class="v" id="statBalance">$0</div></div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <section class="card">
+        <h2 id="formTitle">Add new record</h2>
+        <p class="hint">Tap “Income” if money comes in, “Expense” if it goes out.</p>
+        <form id="txForm">
+          <div class="type-toggle">
+            <button type="button" id="btnIncome" class="income">＋ Money came in (Income)</button>
+            <button type="button" id="btnExpense" class="expense active">− Money went out (Expense)</button>
+          </div>
+          <div class="form-grid">
+            <div class="field full"><label for="fTitle">Description *</label><input id="fTitle" required placeholder="e.g. morning breakfast, salary received"></div>
+            <div class="field"><label for="fAmount">Amount ($) *</label><input id="fAmount" type="number" min="1" step="any" required placeholder="500"></div>
+            <div class="field"><label for="fHours">Hours</label><input id="fHours" type="number" min="0" step="0.25" placeholder="0"></div>
+            <div class="field"><label for="fDate">Date</label><input id="fDate" type="date" required></div>
+            <div class="field"><label for="fCategory">Category</label><select id="fCategory"></select></div>
+            <div class="field"><label for="fMethod">Payment method</label>
+              <select id="fMethod">
+                <option>Cash</option><option selected>bKash (bKash)</option><option>Nagad (Cash)</option><option>Bank</option><option>Other</option>
+              </select></div>
+            <div class="field"><label for="fPerson">Added by / For</label><select id="fPerson"></select></div>
+            <div class="field"><label for="fNote">Note (optional)</label><input id="fNote" placeholder="If you want to add something"></div>
+          </div>
+          <button class="btn btn-primary" type="submit" id="submitBtn">Add record</button>
+          <button class="btn btn-light" type="button" id="cancelEditBtn" style="display:none;width:100%;margin-top:8px">Cancel edit</button>
+        </form>
+
+        <div class="person-add">
+          <input id="newPerson" placeholder="Add new name (family member)"/>
+          <button class="btn btn-light" id="addPersonBtn" type="button">＋ Add name</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>All records</h2>
+        <p class="hint">Sorted by date. Edit or delete if needed.</p>
+        <div class="filters">
+          <input id="qSearch" type="search" placeholder="Search...">
+          <select id="qType"><option value="all">Income + Expense</option><option value="income">Income only</option><option value="expense">Expense only</option></select>
+          <select id="qMethod"><option value="all">All methods</option><option>bKash (bKash)</option><option>Nagad (Cash)</option><option>Cash</option><option>Bank</option><option>Other</option></select>
+          <select id="qPeriod"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option></select>
+        </div>
+        <div id="txList"></div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h2>Budget</h2>
+        <p class="hint">Set daily / monthly spending limits.</p>
+        <div class="budget-line"><span>Today's expense</span><b id="bTodayText">$0</b></div>
+        <div class="budget-bar"><div class="budget-fill" id="bTodayFill" style="width:0%"></div></div>
+        <div class="budget-line"><span>Daily limit</span><b id="bTodayLimit">Not set</b></div>
+        <div style="height:12px"></div>
+        <div class="budget-line"><span>This month's expense</span><b id="bMonthText">$0</b></div>
+        <div class="budget-bar"><div class="budget-fill" id="bMonthFill" style="width:0%"></div></div>
+        <div class="budget-line"><span>Monthly limit</span><b id="bMonthLimit">Not set</b></div>
+        <div class="budget-inputs">
+          <div class="field"><label>Daily limit ($)</label><input id="inDailyBudget" type="number" min="0" placeholder="500"></div>
+          <div class="field"><label>Monthly limit ($)</label><input id="inMonthlyBudget" type="number" min="0" placeholder="15000"></div>
+          <button class="btn btn-primary" id="saveBudgetBtn" type="button" style="width:auto;margin:0">Save</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Last 7 days</h2>
+        <p class="hint">How much came in / went out each day</p>
+        <div class="chart" id="chart7"></div>
+        <div class="legend"><span><i class="dot" style="background:var(--green)"></i>Income</span><span><i class="dot" style="background:var(--red)"></i>Expense</span></div>
+      </section>
+
+      <section class="card">
+        <h2>Expenses by category</h2>
+        <p class="hint">Which category has the highest spending</p>
+        <div id="catSummary"></div>
+      </section>
+
+      <section class="card">
+        <h2>Per-person summary</h2>
+        <p class="hint">Total income, expense & balance for each person</p>
+        <div id="personSummary"></div>
+      </section>
+
+      <section class="card">
+        <details>
+          <summary>Paste bKash SMS to add quickly</summary>
+          <div class="note-box">Direct auto‑connect with bKash is not possible (official API & permission required). However, copy any bKash SMS here and the amount will be auto‑filled — just hit “Parse SMS” and the record will be ready.</div>
+          <div class="field" style="margin-top:12px"><label for="smsText">Paste bKash SMS here</label>
+          <textarea id="smsText" rows="3" placeholder="e.g. You have received Tk 1,500.00 from 017XX... Bkash balance Tk 5,200.00"></textarea></div>
+          <div class="row-btns"><button class="btn btn-pink" id="parseSmsBtn" type="button">Parse amount from SMS</button></div>
+          <div class="msg" id="smsMsg"></div>
+        </details>
+        <div class="row-btns" style="margin-top:16px">
+          <button class="btn btn-light" id="exportBtn" type="button">Download CSV (Excel)</button>
+          <button class="btn btn-danger" id="clearBtn" type="button">Clear all records</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const EXP_CATS = [
+  {k:'Food', i:'🍚'}, {k:'Market / Grocery', i:'🛒'}, {k:'Travel', i:'🚗'},
+  {k:'Shopping', i:'🛍️'}, {k:'Mobile recharge', i:'📱'}, {k:'Bill (electricity/internet)', i:'💡'},
+  {k:'Rent', i:'🏠'}, {k:'Medicine / Health', i:'💊'}, {k:'Education', i:'📚'},
+  {k:'bKash expense / cash out', i:'💸'}, {k:'Other expense', i:'📌'}
+];
+const INC_CATS = [
+  {k:'Salary', i:'💼'}, {k:'Business', i:'🏪'}, {k:'bKash income', i:'💸'},
+  {k:'Transfer received', i:'🤝'}, {k:'Extra income', i:'✨'}, {k:'Other income', i:'📌'}
+];
+const $ = id => document.getElementById(id);
+const fmt = n => '$' + Number(n||0).toLocaleString('en-US');
+function todayStr(d=new Date()){
+  const p=n=>String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+}
+function prettyDate(s){
+  const d=new Date(s+'T00:00:00');
+  return d.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+function iconFor(tx){
+  const list = tx.type==='income'?INC_CATS:EXP_CATS;
+  const c=list.find(x=>x.k===tx.category); return c?c.i:'📌';
+}
+function methodBadge(m){
+  let cls='badge';
+  if(m.startsWith('bKash')) cls+=' bkash';
+  else if(m.startsWith('Nagad')) cls+=' nagad';
+  else if(m==='Bank') cls+=' bank';
+  return '<span class="'+cls+'">'+m+'</span>';
+}
+
+// ---------- State ----------
+let transactions = JSON.parse(localStorage.getItem('et_tx_v2')||'[]');
+let persons = JSON.parse(localStorage.getItem('et_persons_v2')||'["Me"]');
+let budgets = JSON.parse(localStorage.getItem('et_budgets_v2')||'{"daily":"","monthly":""}');
+let curType='expense', editingId=null;
+
+function saveAll(){
+  localStorage.setItem('et_tx_v2', JSON.stringify(transactions));
+  localStorage.setItem('et_persons_v2', JSON.stringify(persons));
+  localStorage.setItem('et_budgets_v2', JSON.stringify(budgets));
+}
+
+// ---------- Form helpers ----------
+function renderPersons(){
+  const sel=$('fPerson'), cur=sel.value;
+  sel.innerHTML = persons.map(p=>'<option>'+p+'</option>').join('');
+  if(persons.includes(cur)) sel.value=cur;
+}
+function renderCategories(){
+  const list = curType==='income'?INC_CATS:EXP_CATS;
+  $('fCategory').innerHTML = list.map(c=>'<option>'+c.k+'</option>').join('');
+}
+function setType(t){
+  curType=t;
+  $('btnIncome').classList.toggle('active', t==='income');
+  $('btnExpense').classList.toggle('active', t==='expense');
+  renderCategories();
+}
+$('btnIncome').onclick=()=>setType('income');
+$('btnExpense').onclick=()=>setType('expense');
+
+function resetForm(){
+  editingId=null;
+  $('txForm').reset();
+  $('fDate').value=todayStr();
+  $('fMethod').value='bKash (bKash)';
+  setType('expense');
+  $('formTitle').textContent='Add new record';
+  $('submitBtn').textContent='Add record';
+  $('cancelEditBtn').style.display='none';
+}
+$('cancelEditBtn').onclick=resetForm;
+
+$('txForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const title=$('fTitle').value.trim();
+  const amount=parseFloat($('fAmount').value);
+  const hours=parseFloat($('fHours').value)||0;
+  if(!title || !amount || amount<=0){ alert('Please enter description and valid amount.'); return; }
+  const data={
+    type:curType, title, amount, hours, date:$('fDate').value||todayStr(),
+    category:$('fCategory').value, method:$('fMethod').value,
+    person:$('fPerson').value||persons[0]||'Me', note:$('fNote').value.trim()
+  };
+  if(editingId){
+    const i=transactions.findIndex(t=>t.id===editingId);
+    if(i>-1) transactions[i]={...transactions[i],...data};
+  }else{
+    transactions.unshift({id:Date.now(),...data});
+  }
+  saveAll(); resetForm(); renderAll();
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+$('addPersonBtn').onclick=()=>{
+  const v=$('newPerson').value.trim();
+  if(!v) return;
+  if(!persons.includes(v)) persons.push(v);
+  saveAll(); renderPersons(); $('fPerson').value=v; $('newPerson').value='';
+};
+
+window.editTx=function(id){
+  const tx=transactions.find(t=>t.id===id); if(!tx) return;
+  editingId=id; setType(tx.type);
+  $('fTitle').value=tx.title; $('fAmount').value=tx.amount; $('fDate').value=tx.date;
+  $('fHours').value=tx.hours||0;
+  $('fCategory').value=tx.category; $('fMethod').value=tx.method;
+  if(!persons.includes(tx.person)){ persons.push(tx.person); saveAll(); }
+  renderPersons(); $('fPerson').value=tx.person; $('fNote').value=tx.note||'';
+  $('formTitle').textContent='Edit record';
+  $('submitBtn').textContent='Update';
+  $('cancelEditBtn').style.display='block';
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+window.delTx=function(id){
+  if(!confirm('Delete this record?')) return;
+  transactions=transactions.filter(t=>t.id!==id);
+  if(editingId===id) resetForm();
+  saveAll(); renderAll();
+};
+
+// ---------- Rendering ----------
+function inPeriod(tx){
+  const p=$('qPeriod').value;
+  if(p==='all') return true;
+  const t=todayStr();
+  if(p==='today') return tx.date===t;
+  if(p==='month') return tx.date.slice(0,7)===t.slice(0,7);
+  if(p==='week'){
+    const now=new Date(); const day=(now.getDay()+6)%7; // Monday start
+    const mon=new Date(now); mon.setDate(now.getDate()-day);
+    return tx.date>=todayStr(mon) && tx.date<=t;
+  }
+  return true;
+}
+function filtered(){
+  const q=$('qSearch').value.trim().toLowerCase();
+  return transactions.filter(tx=>{
+    if($('qType').value!=='all' && tx.type!==$('qType').value) return false;
+    if($('qMethod').value!=='all' && tx.method!==$('qMethod').value) return false;
+    if(!inPeriod(tx)) return false;
+    if(q && !(tx.title+' '+tx.category+' '+tx.person+' '+(tx.note||'')).toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a,b)=> b.date.localeCompare(a.date) || b.id-a.id);
+}
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function renderList(){
+  const box=$('txList'); const rows=filtered();
+  if(!rows.length){ box.innerHTML='<div class="empty">No records yet.<br>Add your first record using the form above.</div>'; return; }
+  const groups={};
+  rows.forEach(tx=>{ (groups[tx.date]=groups[tx.date]||[]).push(tx); });
+  box.innerHTML=Object.keys(groups).sort().reverse().map(date=>{
+    const items=groups[date];
+    const net=items.reduce((s,t)=>s+(t.type==='income'?t.amount:-t.amount),0);
+    const head='<div class="group-head"><div>'+esc(prettyDate(date))+'</div><span>'+(net>=0?'+':'−')+fmt(Math.abs(net)).slice(1)+' balance</span></div>';
+    const body=items.map(tx=>`
+      <div class="tx">
+        <div class="ico">${iconFor(tx)}</div>
+        <div class="main">
+          <div class="t">${esc(tx.title)}</div>
+          <div class="m"><span class="badge">${esc(tx.category)}</span>${methodBadge(tx.method)}<span>${esc(tx.person)}</span>${tx.note?'<span>· '+esc(tx.note)+'</span>':''}</div>
+        </div>
+        <div class="amt ${tx.type==='income'?'plus':'minus'}">${tx.type==='income'?'+':'−'}${fmt(tx.amount)}</div>
+        <div class="acts"><button class="icon-btn" onclick="editTx(${tx.id})">Edit</button><button class="icon-btn del" onclick="delTx(${tx.id})">Delete</button></div>
+      </div>`).join('');
+    return head+body;
+  }).join('');
+}
+
+function renderStats(){
+  const t=todayStr();
+  const today=transactions.filter(x=>x.date===t);
+  const tin=today.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0);
+  const tout=today.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amount,0);
+  const balance=transactions.reduce((s,x)=>s+(x.type==='income'?x.amount:-x.amount),0);
+  $('statTodayIn').textContent=fmt(tin);
+  $('statTodayOut').textContent=fmt(tout);
+  $('statTodayNet').textContent=fmt(tin-tout);
+  $('statBalance').textContent=fmt(balance);
+
+  // budgets
+  const month=t.slice(0,7);
+  const mout=transactions.filter(x=>x.type==='expense'&&x.date.slice(0,7)===month).reduce((s,x)=>s+x.amount,0);
+  const db=parseFloat(budgets.daily), mb=parseFloat(budgets.monthly);
+  $('bTodayText').textContent=fmt(tout);
+  $('bMonthText').textContent=fmt(mout);
+  $('bTodayLimit').textContent=db?fmt(db)+' within':'Not set';
+  $('bMonthLimit').textContent=mb?fmt(mb)+' within':'Not set';
+  const setBar=(el,val,lim)=>{
+    const pct=lim?Math.min(100,val/lim*100):0;
+    el.style.width=pct+'%'; el.classList.toggle('over', !!lim && val>lim);
+  };
+  setBar($('bTodayFill'),tout,db); setBar($('bMonthFill'),mout,mb);
+}
+
+function renderChart7(){
+  const days=[];
+  for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); days.push(todayStr(d)); }
+  const max=Math.max(1,...days.map(ds=>{
+    const ins=transactions.filter(x=>x.date===ds&&x.type==='income').reduce((s,x)=>s+x.amount,0);
+    const outs=transactions.filter(x=>x.date===ds&&x.type==='expense').reduce((s,x)=>s+x.amount,0);
+    return Math.max(ins,outs);
+  }));
+  $('chart7').innerHTML=days.map(ds=>{
+    const ins=transactions.filter(x=>x.date===ds&&x.type==='income').reduce((s,x)=>s+x.amount,0);
+    const outs=transactions.filter(x=>x.date===ds&&x.type==='expense').reduce((s,x)=>s+x.amount,0);
+    const d=new Date(ds+'T00:00:00');
+    const label=d.toLocaleDateString('en-US',{weekday:'short'})+'<br>'+d.getDate();
+    return '<div class="day"><div class="pair"><i class="ci" style="height:'+Math.max(2,ins/max*100)+'%" title="Income '+fmt(ins)+'"></i><i class="ce" style="height:'+Math.max(2,outs/max*100)+'%" title="Expense '+fmt(outs)+'"></i></div><small>'+label+'</small></div>';
+  }).join('');
+}
+
+function renderCatSummary(){
+  const map={};
+  transactions.filter(x=>x.type==='expense').forEach(x=>map[x.category]=(map[x.category]||0)+x.amount);
+  const rows=Object.entries(map).sort((a,b)=>b[1]-a[1]);
+  if(!rows.length){ $('catSummary').innerHTML='<div class="empty">No expenses yet.</div>'; return; }
+  const max=rows[0][1];
+  $('catSummary').innerHTML=rows.map(([k,v])=>
+    '<div class="cat-row"><div class="top"><span>'+esc(k)+'</span><b>'+fmt(v)+'</b></div><div class="bar"><i class="red" style="width:'+(v/max*100)+'%"></i></div></div>'
+  ).join('');
+}
+
+function renderPersonSummary(){
+  const names=[...new Set([...persons,...transactions.map(x=>x.person)])];
+  const rows=names.map(p=>{
+    const ins=transactions.filter(x=>x.person===p&&x.type==='income').reduce((s,x)=>s+x.amount,0);
+    const outs=transactions.filter(x=>x.person===p&&x.type==='expense').reduce((s,x)=>s+x.amount,0);
+    return {p,ins,outs,net:ins-outs};
+  }).filter(r=>r.ins||r.outs);
+  if(!rows.length){ $('personSummary').innerHTML='<div class="empty">No records.</div>'; return; }
+  $('personSummary').innerHTML=rows.map(r=>
+    '<div class="tx"><div class="ico">👤</div><div class="main"><div class="t">'+esc(r.p)+'</div><div class="m"><span>Income '+fmt(r.ins)+'</span><span>Expense '+fmt(r.outs)+'</span></div></div><div class="amt '+(r.net>=0?'plus':'minus')+'">'+fmt(r.net)+'</div></div>'
+  ).join('');
+}
+
+function renderAll(){ renderStats(); renderList(); renderChart7(); renderCatSummary(); renderPersonSummary(); }
+
+// ---------- Filters / budgets ----------
+['qSearch','qType','qMethod','qPeriod'].forEach(id=>$(id).addEventListener('input',renderList));
+$('saveBudgetBtn').onclick=()=>{
+  budgets.daily=$('inDailyBudget').value; budgets.monthly=$('inMonthlyBudget').value;
+  saveAll(); renderStats(); alert('Budget saved.');
+};
+
+// ---------- bKash SMS ----------
+$('parseSmsBtn').onclick=()=>{
+  const txt=$('smsText').value;
+  const msg=$('smsMsg'); msg.className='msg';
+  const m=txt.match(/(?:Tk\.?|BDT|\\$)\s*([\d,]+(?:\.\d{1,2})?)/i);
+  if(!m){ msg.classList.add('bad'); msg.textContent='Could not parse amount from SMS. Did you paste the full SMS?'; return; }
+  const amount=parseFloat(m[1].replace(/,/g,''));
+  const low=txt.toLowerCase();
+  const isIn=/received|credit|money added|income/.test(low) || txt.includes('received') || txt.includes('got');
+  const isOut=/payment|cash out|send money|paid|sent/.test(low);
+  setType(isIn?'income':'expense');
+  $('fAmount').value=amount;
+  $('fMethod').value='bKash (bKash)';
+  if(!isIn && !isOut){ /* keep expense default */ }
+  const catVal = isIn ? 'bKash income' : 'bKash expense / cash out';
+  [...$('fCategory').options].forEach(o=>{ if(o.text===catVal) $('fCategory').value=o.value; });
+  if(!$('fTitle').value) $('fTitle').value=txt.trim().slice(0,60);
+  msg.classList.add('ok');
+  msg.textContent='Parsed: '+fmt(amount)+' — fill in details and hit “Add record”.';
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+
+// ---------- Export / clear ----------
+$('exportBtn').onclick=()=>{
+  if(!transactions.length){ alert('No records to download.'); return; }
+  const head=['Date','Type','Description','Category','Payment method','Person','Amount','Hours','Note'];
+  const csv=[head.join(',')].concat(transactions.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(t=>[
+    t.date, t.type==='income'?'Income':'Expense', '"'+String(t.title).replace(/"/g,'""')+'"',
+    t.category, t.method, t.person, t.amount, t.hours||'', '"'+String(t.note||'').replace(/"/g,'""')+'\"'
+  ].join(','))).join('\n');
+  const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='expense_tracker.csv'; a.click();
+  URL.revokeObjectURL(a.href);
+};
+$('clearBtn').onclick=()=>{
+  if(!confirm('Are you sure you want to delete all records? This action cannot be undone.')) return;
+  transactions=[]; saveAll(); resetForm(); renderAll();
+};
+
+// ---------- Init ----------
+$('todayLabel').textContent=prettyDate(todayStr());
+$('inDailyBudget').value=budgets.daily||'';
+$('inMonthlyBudget').value=budgets.monthly||'';
+renderPersons();
+resetForm();
+renderAll();
+</script>
+</body>
+</html>
